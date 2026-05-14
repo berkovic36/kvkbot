@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="./botlogo.png">
+<title>Kvk Bot</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f2f2f2;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #D3D3D3;
+    }
+    .chat-container {
+        background: white;
+        width: 40em;
+        height: 500px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .chat-box {
+        flex: 1;
+        padding: 10px;
+        overflow-y: auto;
+    }
+    .message {
+        margin: 5px 0;
+        padding: 8px;
+        border-radius: 5px;
+        max-width: 80%;
+    }
+    .user-message {
+        background: #4CAF50;
+        color: white;
+        align-self: flex-end;
+    }
+    .bot-message {
+        background: #ddd;
+        color: black;
+        align-self: flex-start;
+    }
+    .input-box {
+        height: 45px;
+        display: flex;
+    }
+    #userInput {
+        border-top: 2px solid #ccc;
+    }
+    input {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        outline: none;
+    }
+    button {
+        padding: 10px;
+        border: none;
+        background: #4CAF50;
+        color: white;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #45a049;
+    }
+    .botname {
+        text-align: center;
+        margin-top: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0px 0px 10px;
+        border-radius: 17px;
+        margin-left: 24px;
+        margin-right: 24px;
+        color: #FFA500;
+    }
+    .botlogo-wrapper {
+    display: flex;
+    position: relative;
+    justify-content: center;
+    align-items: center;
+    width: 135px;
+    margin: 0 auto;
+    border-bottom: 3px dashed #556B2F;
+    padding-top: 8px; /* çizgi ile resim arası boşluk */
+    bottom: 8px;
+    }
+    .botlogo {
+    width: 70px;
+    height: 70px;
+    position: relative;
+    left: 0%;
+    border-bottom: none; /* img'den kaldır */
+    }
+    .command {
+        display: flex;
+        justify-content:center;
+        align-items:center;
+        color: rgba(35, 30, 30, 0.531)
+    }
+</style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="botname">
+        <div class="botlogo-wrapper">
+            <img src="./botlogo.png" class="botlogo">
+        </div>
+    </div>
+    <div class="command">
+    <p>Kodları öğrenmek için "komutlar ne?" komudunu kullanın.</p>
+</div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="input-box">
+        <input type="text" id="userInput" placeholder="Mesajınızı yazın...">
+        <button onclick="sendMessage()">Gönder</button>
+    </div>
+</div>
+
+</body>
+
+<script>
+    // Kullanıcıyı kontrol et
+function getUserName() {
+    let userName = localStorage.getItem("userName");
+    if (!userName) {
+        userName = prompt("Adın ne?");
+        if (userName) {
+            localStorage.setItem("userName", userName);
+        } else {
+            userName = "Misafir";
+        }
+    }
+    return userName;
+}
+
+let currentUser = getUserName();
+
+function sendMessage() {
+    let input = document.getElementById("userInput");
+    let message = input.value.trim();
+    if (message === "") return;
+
+    addMessage(message, "user-message");
+    input.value = "";
+
+    setTimeout(() => {
+        let botReply = getBotResponse(message);
+        addMessage(botReply, "bot-message");
+    }, 500);
+}
+
+function addMessage(text, className) {
+    let chatBox = document.getElementById("chatBox");
+    let msg = document.createElement("div");
+    msg.className = "message " + className;
+
+    if (typeof text === "string") {
+        msg.textContent = text;
+    } else if (text instanceof HTMLElement) {
+        msg.appendChild(text);
+    }
+
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function getBotResponse(input) {
+    input = input.toLowerCase();
+
+    if (input.startsWith("kod:")) {
+        let code = input.slice(4).trim();
+        try {
+            let output = "";
+            // console.log çıktısını yakalayalım
+            const oldLog = console.log;
+            console.log = function(msg) {
+                output += msg + "\n";
+                oldLog.apply(console, arguments);
+            };
+
+            let result = eval(code);
+
+            console.log = oldLog; // eski haline getir
+
+            if (output.trim() !== "") {
+                return "Kod çıktısı: " + output.trim();
+            } else {
+                return "Kod sonucu: " + result;
+            }
+        } catch (e) {
+            return "Kodda hata var: " + e.message;
+        }
+    }
+
+    // İsim değiştirme komutu
+    if (input.includes("adımı değiştir")) {
+        let newName = prompt("Yeni adını yaz:");
+        if (newName) {
+            currentUser = newName;
+            localStorage.setItem("userName", newName);
+            return `Tamamdır! Artık adını ${currentUser} olarak hatırlayacağım.`;
+        } else {
+            return "Ad değişmedi.";
+        }
+    }
+
+
+    // Matematik işlemleri
+    if (/^[0-9+*/().\s-]+$/.test(input)) {
+        try {
+            let result = Function('"use strict";return (' + input + ')')();
+            return "Sonuç: " + result;
+        } catch {
+            return "Hesaplama sırasında bir hata oluştu.";
+        }
+    }
+
+    if (input.includes("merhaba")) return `Merhaba ${currentUser}! Nasılsın?`;
+    if (input.includes("nasılsın")) return `İyiyim, teşekkür ederim ${currentUser}! Sen nasılsın?`;
+    if (input.includes("adın ne")) return "Ben basit bir HTML/CSS/JS botuyum.";
+    if (input.includes("ben kimim")) return `Sen tabii ki ${currentUser} olmalısın!`;
+    if (input.includes("görüşürüz")) return `Görüşürüz ${currentUser}! 😊`;
+    if (input.includes("komutlar ne?")) return `İşte Komutlar ${currentUser}! 😊
+    || Konuşma: merhaba, nasılsın, adın ne, ben kimim, görüşürüz, Komutlar ne?, flappy bird gir,
+
+    || Matematik: örnek = soru: 10+10 cevap: Sonuç: 20 kullanabilir işlemler:/^[0-9+*/().\s-]+$/,
+
+    || isim değiştirme: adımı değiştir,
+
+    ||metin yazdırma"gereksiz :d": kod: console.log("örnek")`;
+
+    if (input.includes("flappy bird gir")) {
+        let btn = document.createElement("button");
+        btn.textContent = "Flappy Bird Oynayın";
+        btn.onclick = () => {
+            window.open("https://playcanv.as/p/2OlkUaxF/", "_blank");
+        };
+        return btn;
+    }
+
+    return `Bunu anlayamadım ${currentUser}, başka bir şey sorabilir misin?`;
+}
+
+// Enter tuşu ile gönderme
+document.getElementById("userInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        sendMessage();
+    }
+});
+
+// Buton ile gönderme
+document.getElementById("sendBtn").addEventListener("click", sendMessage);
+</script>
+
+</html>
